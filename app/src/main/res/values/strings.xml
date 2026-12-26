@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">南邮 Pocket</string>
+    <string name="title_classroom_query">空教室查询</string>
+    <string name="title_balance_query">读取校园卡余额</string>
+    <string name="title_timetable_query">导入教务课表</string>
+    <string name="title_portal_browse">校园门户</string>
+    <string name="action_capture_timetable">抓取当前页课表</string>
+    <string name="timetable_login_tip">登录教务并打开个人课表页面后，点击底部「抓取当前页课表」自动导入</string>
+    <string name="action_go">前往</string>
+    <string name="action_back">返回</string>
+    <string name="action_refresh">刷新</string>
+    <string name="action_close">关闭</string>
+    <string name="shortcut_portal">门户 i.njupt</string>
+    <string name="shortcut_jwxt">教务 jwxt</string>
+    <string name="shortcut_jwglxt">新教务 jwglxt</string>
+    <string name="url_input_hint">输入网址或 WebVPN 地址</string>
+    <string name="action_capture_classroom_current">抓取当前页空教室</string>
+    <string name="action_bring_back_all">带回全部 (%1$d页)</string>
+    <string name="action_auto_collect_all">自动抓全部</string>
+    <string name="action_stop_and_return">停止并带回 (%1$d页)</string>
+    <string name="action_append_page">+ 暂存本页</string>
+    <string name="action_append_page_count">+ 暂存 (%1$d页)</string>
+    <string name="action_read_balance_now">读取当前页余额</string>
+    <string name="classroom_login_tip">登录后点「教务管理系统」或顶部快捷切到教务，查出空教室后点底部「抓取当前页空教室」</string>
+    <string name="classroom_auto_running">正在自动翻页抓取：已收集 %1$d 页…</string>
+    <string name="classroom_manual_staged">已暂存 %1$d 页；翻到下一页可继续点「+ 暂存」，或点「带回全部」</string>
+    <string name="classroom_page_staged_toast">已暂存第 %1$d 页</string>
+    <string name="classroom_page_dup_toast">当前页已暂存过，请翻到下一页再点</string>
+    <string name="pick_file_title">选择课表或备份文件</string>
+    <string name="classroom_capture_empty">未获取到页面内容，请等待页面加载完成后重试</string>
+    <string name="balance_login_hint">登录智慧校园门户后将自动识别「校园卡余额」，也可点底部「读取当前页余额」手动触发</string>
+    <string name="balance_not_found">没找到余额</string>
+    <string name="balance_manual_not_found_toast">当前页未识别到「校园卡余额」，请先完成登录或切到余额页面再点</string>
+</resources>

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="brand_accent">#2F6BFF</color>
+    <color name="brand_on_accent">#FFFFFF</color>
+    <color name="surface_canvas">#EAF1FA</color>
+    <color name="surface_elevated">#FFFFFF</color>
+    <color name="surface_sunk">#ECEEF5</color>
+    <color name="text_primary">#1B1E28</color>
+    <color name="text_secondary">#5F6678</color>
+    <color name="divider_line">#E0E3EE</color>
+    <color name="launcher_bg">#4F7CFF</color>
+    <color name="error_banner_bg">#FEE2E2</color>
+    <color name="error_banner_fg">#991B1B</color>
+</resources>
