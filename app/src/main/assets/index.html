@@ -2381,7 +2381,7 @@ details.diag > summary {
 
   TT.config = {
     appName: '南邮 Pocket',
-    appVersion: '2.4.0',
+    appVersion: '2.4.1',
     defaultPeriodTimes: defaultPeriodTimes,
     colors: colors,
     weekLabels: weekLabels,
@@ -6164,16 +6164,18 @@ details.diag > summary {
       : ['一', '二', '三', '四', '五', '六', '日'];
   const MAX_PERIOD = Math.max(1, Number(CFG.maxPeriod) || 12);
   const APP_NAME = CFG.appName || '南邮 Pocket';
-  const APP_VER = CFG.appVersion || '2.4.0';
+  const APP_VER = CFG.appVersion || '2.4.1';
   const RANGE_NOTICE = CFG.rangeNotice || '只读本人数据 · 只存本机 · 无账号 · 无服务器';
   const PERIOD_HINT = CFG.periodTimeLabel || '默认按南邮作息，可逐节修改';
 
   const PORTAL_URLS = {
-    ehall: 'https://ehall.njupt.edu.cn/',
+    ehall: 'https://i.njupt.edu.cn/',
     iPortal: 'https://i.njupt.edu.cn/',
-    jwglxt: 'https://jwglxt.njupt.edu.cn/',
-    jwxt: 'https://jwxt.njupt.edu.cn/',
-    library: 'http://lib.njupt.edu.cn/'
+    jwglxt: 'https://i.njupt.edu.cn/',
+    jwglxtDirect: 'http://jwglxt.njupt.edu.cn/',
+    jwxt: 'http://jwxt.njupt.edu.cn/',
+    jwc: 'https://jwc.njupt.edu.cn/',
+    library: 'https://i.njupt.edu.cn/'
   };
 
   /* 线性矢量 SVG 图标字典（无 Emoji / 无外部图片） */
@@ -7231,9 +7233,10 @@ details.diag > summary {
     openSheet('教务系统快捷入口', function (body) {
       const menu = el('div', 'menu-list');
       [
-        { title: '在线抓取个人课表', sub: '登录新教务 jwglxt 打开课表页后一键抓取', icon: 'cloudDown', fn: function () { closeSheet(); openPortalUrl(PORTAL_URLS.jwglxt, 'timetable', '导入教务课表'); } },
+        { title: '在线抓取个人课表', sub: '登录智慧门户 i.njupt → 教务管理系统 → 课表页一键抓取', icon: 'cloudDown', fn: function () { closeSheet(); openPortalUrl(PORTAL_URLS.iPortal, 'timetable', '导入教务课表'); } },
         { title: '从本地网页导入课表', sub: '选择已保存的教务 .html / .txt 课表文件', icon: 'box', fn: function () { closeSheet(); triggerLocalImport(); } },
-        { title: '查询成绩 / 选课 / 培养方案', sub: '内置容器访问新教务系统 jwglxt', icon: 'award', fn: function () { closeSheet(); openPortalUrl(PORTAL_URLS.jwglxt, 'browse', '教务系统'); } },
+        { title: '成绩查询 / 选课（门户通用入口）', sub: '校内外 5G / 校园网均可用，登录后点教务系统', icon: 'award', fn: function () { closeSheet(); openPortalUrl(PORTAL_URLS.iPortal, 'browse', '教务系统'); } },
+        { title: '老教务直连 (jwxt)', sub: 'http://jwxt.njupt.edu.cn/ 明文直连', icon: 'plug', fn: function () { closeSheet(); openPortalUrl(PORTAL_URLS.jwxt, 'browse', '教务系统直连'); } },
         { title: '空教室查询', sub: '登录后抓取可用教室并按楼栋楼层筛选', icon: 'door', fn: function () { closeSheet(); openSubpage('classroom'); } }
       ].forEach(function (it) {
         const b = el('button', 'menu-item');
@@ -7258,11 +7261,11 @@ details.diag > summary {
       b1.appendChild(makeIconTile('cloudDown'));
       const d1 = el('div', 'menu-item-body');
       d1.appendChild(el('div', 'menu-item-title', '从教务系统在线抓取'));
-      d1.appendChild(el('div', 'menu-item-sub', '打开 jwglxt 登录并切到课表页，点底部「抓取当前页课表」'));
+      d1.appendChild(el('div', 'menu-item-sub', '登录智慧门户 i.njupt → 教务管理系统 → 课表页一键抓取'));
       b1.appendChild(d1);
       b1.addEventListener('click', function () {
         closeSheet();
-        openPortalUrl(PORTAL_URLS.jwglxt, 'timetable', '导入教务课表');
+        openPortalUrl(PORTAL_URLS.iPortal, 'timetable', '导入教务课表');
       });
       menu.appendChild(b1);
 
@@ -8700,11 +8703,10 @@ details.diag > summary {
     const card = el('div', 'card');
     card.appendChild(el('div', 'card-title', '常用校园入口'));
     [
-      { name: '南邮智慧校园门户 (ehall)', desc: '统一认证、一卡通、报修、校内公告', url: PORTAL_URLS.ehall },
-      { name: '智慧门户 (i.njupt)', desc: '信息门户与校园应用中心', url: PORTAL_URLS.iPortal },
-      { name: '新教务管理系统 (jwglxt)', desc: '个人课表、成绩查询、选课与空教室', url: PORTAL_URLS.jwglxt },
-      { name: '教务系统 (jwxt)', desc: '传统教务直连入口', url: PORTAL_URLS.jwxt },
-      { name: '南邮图书馆', desc: '馆藏检索与借阅服务', url: PORTAL_URLS.library }
+      { name: '南邮智慧校园门户 (i.njupt · 校内外通用)', desc: '5G / 校园网均可访问，校外自动走 WebVPN 免客户端登录', url: PORTAL_URLS.iPortal },
+      { name: '教务系统直连 (jwxt · HTTP)', desc: 'http://jwxt.njupt.edu.cn/ 正方教务直连入口', url: PORTAL_URLS.jwxt },
+      { name: '新教务系统 (jwglxt · 仅校园网 Wi-Fi)', desc: '校外 5G 环境请改用上方智慧门户 i.njupt 进入', url: PORTAL_URLS.jwglxtDirect },
+      { name: '南邮本科生院官网 (jwc)', desc: '教务通知、校历、考试信息与教学进程查询', url: PORTAL_URLS.jwc }
     ].forEach(function (g) {
       const row = el('div', 'guide-row');
       const info = el('div', 'guide-info');

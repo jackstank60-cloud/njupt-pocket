@@ -8,20 +8,23 @@ package com.njupt.pocket
  */
 object PortalUrls {
 
-    /** 智慧校园门户默认网址（空教室查询与读取校园卡余额均默认从门户进入） */
-    const val PORTAL_HOME_URL: String = "https://ehall.njupt.edu.cn/"
+    /** 智慧校园门户默认网址（校内外 5G / 校园网均可用，校外自动跳转官方 WebVPN） */
+    const val PORTAL_HOME_URL: String = "https://i.njupt.edu.cn/"
 
     /** 智慧校园门户 i.njupt */
     const val I_PORTAL_URL: String = "https://i.njupt.edu.cn/"
 
-    /** 南邮图书馆 */
-    const val LIBRARY_URL: String = "http://lib.njupt.edu.cn/"
+    /** 南邮图书馆（校外需经智慧校园门户 WebVPN 访问） */
+    const val LIBRARY_URL: String = "https://i.njupt.edu.cn/"
 
-    /** 教务系统（HTTP 直连，需配合 usesCleartextTraffic="true"） */
-    const val JWXT_CLASSROOM_URL: String = "https://jwxt.njupt.edu.cn/"
+    /** 南邮本科生院 / 教务处官网 */
+    const val JWC_URL: String = "https://jwc.njupt.edu.cn/"
 
-    /** 新教务管理系统（HTTPS） */
-    const val JWGLXT_HTTPS_URL: String = "https://jwglxt.njupt.edu.cn"
+    /** 正方教务系统直连（仅 HTTP 80 端口，需配合 cleartextTrafficPermitted="true"） */
+    const val JWXT_CLASSROOM_URL: String = "http://jwxt.njupt.edu.cn/"
+
+    /** 新教务管理系统（仅校园网内网可直连，校外请走门户 i.njupt） */
+    const val JWGLXT_HTTPS_URL: String = "http://jwglxt.njupt.edu.cn/"
 
     /** 兼容引用：智慧校园门户余额入口 */
     const val PORTAL_BALANCE_URL: String = PORTAL_HOME_URL

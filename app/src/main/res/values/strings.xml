@@ -6,14 +6,14 @@
     <string name="title_timetable_query">导入教务课表</string>
     <string name="title_portal_browse">校园门户</string>
     <string name="action_capture_timetable">抓取当前页课表</string>
-    <string name="timetable_login_tip">登录教务并打开个人课表页面后，点击底部「抓取当前页课表」自动导入</string>
+    <string name="timetable_login_tip">登录南邮统一认证门户 → 进入「教务管理系统 → 个人课表」后，点底部「抓取当前页课表」</string>
     <string name="action_go">前往</string>
     <string name="action_back">返回</string>
     <string name="action_refresh">刷新</string>
     <string name="action_close">关闭</string>
     <string name="shortcut_portal">门户 i.njupt</string>
     <string name="shortcut_jwxt">教务 jwxt</string>
-    <string name="shortcut_jwglxt">新教务 jwglxt</string>
+    <string name="shortcut_jwglxt">新教务(校园网)</string>
     <string name="url_input_hint">输入网址或 WebVPN 地址</string>
     <string name="action_capture_classroom_current">抓取当前页空教室</string>
     <string name="action_bring_back_all">带回全部 (%1$d页)</string>
@@ -22,7 +22,8 @@
     <string name="action_append_page">+ 暂存本页</string>
     <string name="action_append_page_count">+ 暂存 (%1$d页)</string>
     <string name="action_read_balance_now">读取当前页余额</string>
-    <string name="classroom_login_tip">登录后点「教务管理系统」或顶部快捷切到教务，查出空教室后点底部「抓取当前页空教室」</string>
+    <string name="classroom_login_tip">登录门户进入「教务管理系统」（校园网也可点顶部直连），查出空教室后点底部抓取</string>
+    <string name="intranet_fallback_toast">当前非校园网环境，内网教务无法直连，已自动切回「门户 i.njupt」（支持校外 WebVPN 免客户端登录，登录后点教务系统即可）</string>
     <string name="classroom_auto_running">正在自动翻页抓取：已收集 %1$d 页…</string>
     <string name="classroom_manual_staged">已暂存 %1$d 页；翻到下一页可继续点「+ 暂存」，或点「带回全部」</string>
     <string name="classroom_page_staged_toast">已暂存第 %1$d 页</string>

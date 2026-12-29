@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <network-security-config>
     <!-- 默认仅允许 HTTPS，仅为校园内网域名兼容可能存在的 HTTP 跳转 -->
-    <base-config cleartextTrafficPermitted="false" />
+    <base-config cleartextTrafficPermitted="true" />
     <domain-config cleartextTrafficPermitted="true">
         <domain includeSubdomains="true">njupt.edu.cn</domain>
     </domain-config>

@@ -89,6 +89,7 @@ class PortalWebViewActivity : AppCompatActivity() {
 
     // 余额读取状态
     private var balanceScanning = false
+    private var lastAutoFallbackAt: Long = 0L
 
     private val pollNextPageRunnable = object : Runnable {
         override fun run() {
@@ -388,6 +389,37 @@ class PortalWebViewActivity : AppCompatActivity() {
                 error: WebResourceError
             ) {
                 if (request.isForMainFrame) {
+                    val host = request.url.host?.lowercase().orEmpty()
+                    val code = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                        error.errorCode
+                    } else {
+                        ERROR_HOST_LOOKUP
+                    }
+                    val isIntranetTarget = host in INTRANET_FALLBACK_HOSTS
+                    val isNetworkUnreachable = code == ERROR_HOST_LOOKUP ||
+                        code == ERROR_CONNECT || code == ERROR_TIMEOUT
+                    if (isIntranetTarget && isNetworkUnreachable &&
+                        System.currentTimeMillis() - lastAutoFallbackAt > 4000L
+                    ) {
+                        lastAutoFallbackAt = System.currentTimeMillis()
+                        runOnUiThread {
+                            if (!isFinishing && !isDestroyed) {
+                                Toast.makeText(
+                                    this@PortalWebViewActivity,
+                                    R.string.intranet_fallback_toast,
+                                    Toast.LENGTH_LONG
+                                ).show()
+                                tvStatus.visibility = View.VISIBLE
+                                tvStatus.text = getString(R.string.intranet_fallback_toast)
+                                mainHandler.post {
+                                    if (!isFinishing && !isDestroyed) {
+                                        navigateTo(PortalUrls.PORTAL_HOME_URL)
+                                    }
+                                }
+                            }
+                        }
+                        return
+                    }
                     val desc = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
                         "${error.errorCode} ${error.description}"
                     } else {
@@ -460,7 +492,11 @@ class PortalWebViewActivity : AppCompatActivity() {
                 val transport = resultMsg?.obj as? WebView.WebViewTransport ?: return false
                 val tempWebView = WebView(this@PortalWebViewActivity).apply {
                     settings.javaScriptEnabled = true
+                    settings.domStorageEnabled = true
+                    settings.mixedContentMode = WebSettings.MIXED_CONTENT_ALWAYS_ALLOW
+                    settings.userAgentString = view.settings.userAgentString
                 }
+                CookieManager.getInstance().setAcceptThirdPartyCookies(tempWebView, true)
                 tempWebView.webViewClient = object : WebViewClient() {
                     private var handled = false
 
@@ -536,10 +572,24 @@ class PortalWebViewActivity : AppCompatActivity() {
         navigateTo(normalized)
     }
 
+    private fun normalizePortalUrl(raw: String): String {
+        val trimmed = raw.trim()
+        val lower = trimmed.lowercase()
+        return when {
+            lower.contains("ehall.njupt.edu.cn") -> PortalUrls.PORTAL_HOME_URL
+            lower.startsWith("https://jwxt.njupt.edu.cn") ->
+                "http://" + trimmed.substring("https://".length)
+            lower.startsWith("https://jwglxt.njupt.edu.cn") ->
+                "http://" + trimmed.substring("https://".length)
+            else -> trimmed
+        }
+    }
+
     private fun navigateTo(url: String) {
+        val safeUrl = normalizePortalUrl(url)
         hideErrorBanner()
-        updateUrlBar(url)
-        webView.loadUrl(url)
+        updateUrlBar(safeUrl)
+        webView.loadUrl(safeUrl)
     }
 
     private fun updateUrlBar(url: String?) {
@@ -857,6 +907,12 @@ class PortalWebViewActivity : AppCompatActivity() {
 
         private const val BALANCE_SCAN_INTERVAL_MS = 1200L
         private val BALANCE_PATTERN = Regex("^[0-9]{1,6}(\\.[0-9]{1,2})?$")
+        private val INTRANET_FALLBACK_HOSTS = setOf(
+            "jwglxt.njupt.edu.cn",
+            "ehall.njupt.edu.cn",
+            "my.njupt.edu.cn",
+            "shurp.njupt.edu.cn"
+        )
 
         fun createIntent(context: Context, url: String, mode: String): Intent {
             return Intent(context, PortalWebViewActivity::class.java).apply {

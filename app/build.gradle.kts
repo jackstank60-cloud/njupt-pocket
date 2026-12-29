@@ -11,8 +11,8 @@ android {
         applicationId = "com.njupt.pocket"
         minSdk = 24
         targetSdk = 35
-        versionCode = 20400
-        versionName = "2.4.0"
+        versionCode = 20401
+        versionName = "2.4.1"
     }
 
     buildTypes {

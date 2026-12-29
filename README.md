@@ -4,7 +4,14 @@
 
 ## 下载最新安装包
 
-前往 **[Releases 页面](https://github.com/jackstank60-cloud/njupt-pocket/releases/latest)** 下载 `NjuptPocket-v2.4.0-debug.apk`（附 `SHA256SUMS.txt` 校验文件）。
+前往 **[Releases 页面](https://github.com/jackstank60-cloud/njupt-pocket/releases/latest)** 下载 `NjuptPocket-v2.4.1-debug.apk`（附 `SHA256SUMS.txt` 校验文件）。
+
+## v2.4.1 修复内容（门户与教务无法打开）
+
+- **修复默认门户错误指向不存在域名**：原 `ehall.njupt.edu.cn` 在公网 DNS 中无记录（`ERR_NAME_NOT_RESOLVED`），现统一改为南邮官方智慧校园门户 **`https://i.njupt.edu.cn/`**（校内外 5G / 校园网均可用，校外自动经官方 WebVPN 跳转统一身份认证登录）。
+- **修复正方教务 `jwxt` 协议错误**：`jwxt.njupt.edu.cn` 仅开放 HTTP 80 端口，已从 `https://jwxt.njupt.edu.cn/` 修正为 **`http://jwxt.njupt.edu.cn/`**。
+- **修复新教务 `jwglxt` 校外访问与协议问题**：`http://jwglxt.njupt.edu.cn/` 为纯校园网内网地址；现所有默认入口先走 `i.njupt.edu.cn` 门户，并在 `PortalWebViewActivity` 增加旧地址自动纠偏与 **非校园网点击内网域名时自动回退至门户 `i.njupt`** 的容错机制。
+- **放宽 `network_security_config.xml` 明文限制**：`<base-config cleartextTrafficPermitted="true" />`，避免教务系统跳转到校内 IP HTTP 地址时被 Android 拦截；同时增强 `onCreateWindow` 对 WebVPN 多窗口 Cookie/DOM Storage 的兼容性。
 
 ## v2.4.0 主要改动
 
