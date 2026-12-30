@@ -87,8 +87,11 @@ class PortalWebViewActivity : AppCompatActivity() {
     private var lastCapturedFingerprint = ""
     private var pollAttempts = 0
 
-    // 余额读取状态
+    // 余额读取状态（防网页未刷新完抢抓初始占位 0）
     private var balanceScanning = false
+    private var lastCandidateBalance: String = ""
+    private var stableBalanceHits: Int = 0
+    private var currentPageProgress: Int = 0
     private var lastAutoFallbackAt: Long = 0L
 
     private val pollNextPageRunnable = object : Runnable {
@@ -109,6 +112,11 @@ class PortalWebViewActivity : AppCompatActivity() {
     private val balanceScanRunnable = object : Runnable {
         override fun run() {
             if (!balanceScanning || finishedOnce.get() || isFinishing || isDestroyed) return
+            // 页面尚在加载进度中时不执行自动抢抓，继续延后等待网页刷新完毕
+            if (currentPageProgress in 1..99) {
+                mainHandler.postDelayed(this, BALANCE_SCAN_INTERVAL_MS)
+                return
+            }
             webView.evaluateJavascript(JS_FIND_BALANCE_AUTO, null)
             mainHandler.postDelayed(this, BALANCE_SCAN_INTERVAL_MS)
         }
@@ -471,6 +479,7 @@ class PortalWebViewActivity : AppCompatActivity() {
 
         webView.webChromeClient = object : WebChromeClient() {
             override fun onProgressChanged(view: WebView, newProgress: Int) {
+                currentPageProgress = newProgress
                 if (newProgress in 1..99) {
                     progressBar.visibility = View.VISIBLE
                     progressBar.progress = newProgress
@@ -710,13 +719,28 @@ class PortalWebViewActivity : AppCompatActivity() {
     private fun startBalanceScan() {
         if (finishedOnce.get()) return
         balanceScanning = true
+        lastCandidateBalance = ""
+        stableBalanceHits = 0
+        btnReadBalanceNow.text = getString(R.string.action_read_balance_now)
         mainHandler.removeCallbacks(balanceScanRunnable)
-        mainHandler.post(balanceScanRunnable)
+        // 延迟启动首次扫描：给门户 Vue/SPA 异步接口留出刷新时间，避免刚进页面抓到占位 0
+        mainHandler.postDelayed(balanceScanRunnable, INITIAL_BALANCE_SCAN_DELAY_MS)
     }
 
     private fun stopBalanceScan() {
         balanceScanning = false
+        lastCandidateBalance = ""
+        stableBalanceHits = 0
         mainHandler.removeCallbacks(balanceScanRunnable)
+    }
+
+    private fun finishWithBalance(formattedAmount: String) {
+        if (!finishedOnce.compareAndSet(false, true)) return
+        stopBalanceScan()
+        CookieManager.getInstance().flush()
+        val data = Intent().putExtra(EXTRA_BALANCE, formattedAmount)
+        setResult(Activity.RESULT_OK, data)
+        finish()
     }
 
     // ==================== 内部采集桥接 ====================
@@ -833,18 +857,45 @@ class PortalWebViewActivity : AppCompatActivity() {
 
         @Keep
         @JavascriptInterface
-        fun onBalanceFound(rawAmount: String?) {
-            if (mode != MODE_BALANCE) return
+        fun onBalanceFound(rawAmount: String?, isManual: Boolean) {
+            if (mode != MODE_BALANCE || finishedOnce.get()) return
             val cleaned = rawAmount?.trim() ?: return
             if (!BALANCE_PATTERN.matches(cleaned)) return
-            if (!finishedOnce.compareAndSet(false, true)) return
+            val numeric = cleaned.toDoubleOrNull() ?: return
+            val formatted = String.format(java.util.Locale.US, "%.2f", numeric)
 
             runOnUiThread {
-                stopBalanceScan()
-                CookieManager.getInstance().flush()
-                val data = Intent().putExtra(EXTRA_BALANCE, cleaned)
-                setResult(Activity.RESULT_OK, data)
-                finish()
+                if (isFinishing || isDestroyed || finishedOnce.get()) return@runOnUiThread
+
+                // 手动点击底部按钮：尊重用户当前看到的画面（即使真实余额确为 0.00 也立即带回）
+                if (isManual) {
+                    finishWithBalance(formatted)
+                    return@runOnUiThread
+                }
+
+                // 自动扫描模式：绝不自动抓取 0 / 0.00（门户异步刷新前常显示 0 占位）
+                if (numeric <= 0.0) {
+                    lastCandidateBalance = ""
+                    stableBalanceHits = 0
+                    tvStatus.text = getString(R.string.balance_waiting_zero_hint)
+                    btnReadBalanceNow.text = getString(R.string.action_read_balance_now)
+                    return@runOnUiThread
+                }
+
+                // 非零余额：需连续多次扫描结果一致（防止数字滚动动画中途抢抓）才自动返回
+                if (formatted == lastCandidateBalance) {
+                    stableBalanceHits += 1
+                } else {
+                    lastCandidateBalance = formatted
+                    stableBalanceHits = 1
+                }
+
+                tvStatus.text = getString(R.string.balance_stabilizing_hint, formatted)
+                btnReadBalanceNow.text = getString(R.string.action_confirm_balance_now, formatted)
+
+                if (stableBalanceHits >= REQUIRED_STABLE_BALANCE_HITS) {
+                    finishWithBalance(formatted)
+                }
             }
         }
 
@@ -905,7 +956,9 @@ class PortalWebViewActivity : AppCompatActivity() {
         private const val POLL_INTERVAL_MS = 550L
         private const val MAX_POLL_ATTEMPTS = 9
 
-        private const val BALANCE_SCAN_INTERVAL_MS = 1200L
+        private const val INITIAL_BALANCE_SCAN_DELAY_MS = 2500L
+        private const val BALANCE_SCAN_INTERVAL_MS = 1100L
+        private const val REQUIRED_STABLE_BALANCE_HITS = 3
         private val BALANCE_PATTERN = Regex("^[0-9]{1,6}(\\.[0-9]{1,2})?$")
         private val INTRANET_FALLBACK_HOSTS = setOf(
             "jwglxt.njupt.edu.cn",
@@ -1122,55 +1175,127 @@ class PortalWebViewActivity : AppCompatActivity() {
             })();
         """
 
-        private fun buildFindBalanceJs(notifyIfMissing: Boolean): String = """
+        private fun buildFindBalanceJs(isManual: Boolean): String = """
             (function() {
-              function collectText(doc, out) {
+              var isManual = ${isManual};
+              if (!isManual && document.readyState && document.readyState !== 'complete') {
+                return;
+              }
+
+              function collectDocs(doc, out) {
                 try {
                   if (!doc || !doc.body) return;
-                  var t = doc.body.innerText || doc.body.textContent || '';
-                  if (t) out.push(t);
+                  out.push(doc);
                   var frames = doc.querySelectorAll('iframe, frame');
                   for (var i = 0; i < frames.length; i++) {
                     try {
                       var cd = frames[i].contentDocument ||
                         (frames[i].contentWindow && frames[i].contentWindow.document);
-                      if (cd) collectText(cd, out);
+                      if (cd && cd.body) collectDocs(cd, out);
                     } catch (e) {}
                   }
                 } catch (e) {}
               }
 
-              function extractNearKeyword(text, keyword) {
-                var idx = 0;
-                while ((idx = text.indexOf(keyword, idx)) !== -1) {
-                  var after = text.slice(idx + keyword.length, idx + keyword.length + 40);
-                  var mAfter = /[¥￥]?\s*([0-9]{1,6}(?:\.[0-9]{1,2})?)\s*(?:元)?/.exec(after);
-                  if (mAfter && mAfter[1]) return mAfter[1];
+              function cleanCandidateSegment(seg, kw) {
+                var s = String(seg || '').split(kw).join(' ');
+                // 去除日期、时间以及非金额类的数量词（如 0本、0条、0节、0封、0项）
+                s = s.replace(/\d{4}[-/.年]\d{1,2}[-/.月]\d{1,2}日?/g, ' ');
+                s = s.replace(/\d{1,2}:\d{2}(?::\d{2})?/g, ' ');
+                s = s.replace(/\d+\s*(?:条|封|个|本|节|次|门|项|人|天|周|篇|张)/g, ' ');
+                return s.trim();
+              }
 
-                  var before = text.slice(Math.max(0, idx - 24), idx);
-                  var matches = before.match(/[¥￥]?\s*([0-9]{1,6}(?:\.[0-9]{1,2})?)/g);
-                  if (matches && matches.length) {
-                    var last = matches[matches.length - 1].replace(/[¥￥\s]/g, '');
-                    if (/^[0-9]{1,6}(\.[0-9]{1,2})?$/.test(last)) return last;
+              function pickAmountFromSegment(seg, kw) {
+                var s = cleanCandidateSegment(seg, kw);
+                if (!s) return null;
+                // 若紧邻出现加载中或横线占位且无货币数字，判定为仍在加载
+                if (/(加载中|获取中|查询中|刷新中|loading)/i.test(s)) return null;
+
+                // 优先匹配带 ¥/￥ 或「元」或标准两位小数的金额
+                var mStrong = /(?:[¥￥]\s*([0-9]{1,5}(?:\.[0-9]{1,2})?))|(([0-9]{1,5}\.[0-9]{1,2})\s*元?)|(([0-9]{1,5})\s*元)/.exec(s);
+                if (mStrong) {
+                  return mStrong[1] || mStrong[3] || mStrong[5] || null;
+                }
+                if (/^[-—\s.]+$/.test(s)) return null;
+                var mPlain = /(?:^|[^\d.])([0-9]{1,5}(?:\.[0-9]{1,2})?)(?!\d)/.exec(s);
+                return mPlain ? mPlain[1] : null;
+              }
+
+              var OTHER_WIDGET_RE = /(待办|消息|未读|图书|借阅|课程|课表|邮件|邮箱|通知|公告|学分|绩点|排名|考勤)/;
+
+              function findInDomByKeyword(doc, kw) {
+                var nodes = doc.body.querySelectorAll('span, div, p, li, td, a, label, strong, b, em');
+                for (var i = 0; i < nodes.length; i++) {
+                  var el = nodes[i];
+                  if (el.children && el.children.length > 5) continue;
+                  var own = String(el.innerText || el.textContent || '').replace(/\s+/g, ' ').trim();
+                  if (!own || own.indexOf(kw) === -1 || own.length > 60) continue;
+
+                  // 先在当前节点自身找，再向上找小型卡片容器（严禁跨入含其它指标词的父容器）
+                  var cur = el;
+                  for (var up = 0; up < 4 && cur; up++) {
+                    var boxTxt = String(cur.innerText || cur.textContent || '').replace(/\s+/g, ' ').trim();
+                    if (boxTxt.length > 96) break;
+                    var stripped = boxTxt.split(kw).join(' ').trim();
+                    if (up > 0 && OTHER_WIDGET_RE.test(stripped)) break;
+                    if (/(加载中|获取中|查询中|刷新中|loading|--|——)/i.test(stripped) && !/[0-9]/.test(stripped)) {
+                      return '__LOADING__';
+                    }
+                    var found = pickAmountFromSegment(boxTxt, kw);
+                    if (found !== null) return found;
+                    cur = cur.parentElement;
                   }
-                  idx += keyword.length;
                 }
                 return null;
               }
 
-              var texts = [];
-              collectText(document, texts);
-              var joined = texts.join('\n');
-              var amount = extractNearKeyword(joined, '校园卡余额') || extractNearKeyword(joined, '一卡通余额');
-              if (amount && window.PortalCapture && typeof window.PortalCapture.onBalanceFound === 'function') {
-                window.PortalCapture.onBalanceFound(amount);
-              } else if (${notifyIfMissing} && window.PortalCapture && typeof window.PortalCapture.onManualBalanceNotFound === 'function') {
+              function findInLinesByKeyword(doc, kw) {
+                var raw = String(doc.body.innerText || doc.body.textContent || '');
+                if (raw.indexOf(kw) === -1) return null;
+                var lines = raw.split(/[\r\n]+/);
+                for (var i = 0; i < lines.length; i++) {
+                  var line = lines[i].trim();
+                  if (line.indexOf(kw) === -1) continue;
+                  var win = [
+                    i > 0 ? lines[i - 1].trim() : '',
+                    line,
+                    i + 1 < lines.length ? lines[i + 1].trim() : ''
+                  ].filter(function(x) {
+                    return x.length > 0 && x.length <= 40 && !/(待办|消息|图书|课程|邮件|通知|学分|绩点)/.test(x);
+                  }).join(' ');
+                  var found = pickAmountFromSegment(win, kw);
+                  if (found !== null) return found;
+                }
+                return null;
+              }
+
+              var docs = [];
+              collectDocs(document, docs);
+              var keywords = ['校园卡余额', '一卡通余额', '电子钱包余额', '卡余额'];
+              var amount = null;
+
+              for (var d = 0; d < docs.length && !amount; d++) {
+                for (var k = 0; k < keywords.length && !amount; k++) {
+                  var domRes = findInDomByKeyword(docs[d], keywords[k]);
+                  if (domRes === '__LOADING__') {
+                    amount = null;
+                    d = docs.length;
+                    break;
+                  }
+                  amount = domRes || findInLinesByKeyword(docs[d], keywords[k]);
+                }
+              }
+
+              if (amount !== null && window.PortalCapture && typeof window.PortalCapture.onBalanceFound === 'function') {
+                window.PortalCapture.onBalanceFound(amount, isManual);
+              } else if (isManual && window.PortalCapture && typeof window.PortalCapture.onManualBalanceNotFound === 'function') {
                 window.PortalCapture.onManualBalanceNotFound();
               }
             })();
         """
 
-        private val JS_FIND_BALANCE_AUTO = buildFindBalanceJs(notifyIfMissing = false)
-        private val JS_FIND_BALANCE_MANUAL = buildFindBalanceJs(notifyIfMissing = true)
+        private val JS_FIND_BALANCE_AUTO = buildFindBalanceJs(isManual = false)
+        private val JS_FIND_BALANCE_MANUAL = buildFindBalanceJs(isManual = true)
     }
 }

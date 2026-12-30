@@ -30,7 +30,10 @@
     <string name="classroom_page_dup_toast">当前页已暂存过，请翻到下一页再点</string>
     <string name="pick_file_title">选择课表或备份文件</string>
     <string name="classroom_capture_empty">未获取到页面内容，请等待页面加载完成后重试</string>
-    <string name="balance_login_hint">登录智慧校园门户后将自动识别「校园卡余额」，也可点底部「读取当前页余额」手动触发</string>
+    <string name="balance_login_hint">登录智慧校园门户后请等待页面刷新出真实余额（自动忽略初始 0 值并在稳定后带回），也可等刷新完点底部按钮手动读取</string>
+    <string name="balance_waiting_zero_hint">检测到当前显示为 0（多为网页刷新前的初始占位），正在等待真实余额加载… 若实际确为 0 元请点底部按钮确认</string>
+    <string name="balance_stabilizing_hint">已识别到余额 ¥%1$s，正在确认数据加载稳定…</string>
+    <string name="action_confirm_balance_now">确认带回余额 ¥%1$s</string>
     <string name="balance_not_found">没找到余额</string>
     <string name="balance_manual_not_found_toast">当前页未识别到「校园卡余额」，请先完成登录或切到余额页面再点</string>
 </resources>

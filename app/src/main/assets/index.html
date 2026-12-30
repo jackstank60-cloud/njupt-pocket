@@ -2381,7 +2381,7 @@ details.diag > summary {
 
   TT.config = {
     appName: '南邮 Pocket',
-    appVersion: '2.4.1',
+    appVersion: '2.4.2',
     defaultPeriodTimes: defaultPeriodTimes,
     colors: colors,
     weekLabels: weekLabels,
@@ -6164,7 +6164,7 @@ details.diag > summary {
       : ['一', '二', '三', '四', '五', '六', '日'];
   const MAX_PERIOD = Math.max(1, Number(CFG.maxPeriod) || 12);
   const APP_NAME = CFG.appName || '南邮 Pocket';
-  const APP_VER = CFG.appVersion || '2.4.1';
+  const APP_VER = CFG.appVersion || '2.4.2';
   const RANGE_NOTICE = CFG.rangeNotice || '只读本人数据 · 只存本机 · 无账号 · 无服务器';
   const PERIOD_HINT = CFG.periodTimeLabel || '默认按南邮作息，可逐节修改';
 
@@ -8261,10 +8261,11 @@ details.diag > summary {
       toast('余额格式未识别：' + v);
       return;
     }
-    state.doc.balance = { yuan: v, at: Date.now(), source: '门户' };
+    const norm = Number(v).toFixed(2);
+    state.doc.balance = { yuan: norm, at: Date.now(), source: '门户' };
     persist();
     render();
-    toast('校园卡余额 ¥' + v);
+    toast('校园卡余额 ¥' + norm);
   }
 
   function onNativeBalanceFailed(why, silent) {
